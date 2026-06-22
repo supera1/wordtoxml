@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Word to Moodle XML Converter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    />
+    <style>
+        :root {
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --border: #334155;
+            --error-bg: #422126;
+            --error-border: #b91c1c;
+            --error-text: #fecaca;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: "Inter", system-ui, sans-serif;
+            background: radial-gradient(circle at top, #1e293b, #0f172a 60%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 36px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            background: rgba(15, 23, 42, 0.4);
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.08);
+        }
+
+        .dropzone .icon { font-size: 40px; margin-bottom: 12px; }
+
+        .dropzone .main-text { font-weight: 600; font-size: 15px; }
+
+        .dropzone .sub-text { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+        .filename {
+            margin-top: 16px;
+            font-size: 14px;
+            color: #a5b4fc;
+            font-weight: 500;
+            word-break: break-all;
+            display: none;
+        }
+
+        input[type="file"] { display: none; }
+
+        button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            color: #fff;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.05s;
+        }
+
+        button:hover { background: var(--accent-hover); }
+        button:active { transform: scale(0.99); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .flash {
+            background: var(--error-bg);
+            border: 1px solid var(--error-border);
+            color: var(--error-text);
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-bottom: 22px;
+        }
+
+        .help {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .help strong { color: var(--text); }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <span class="badge">Moodle Quiz Tool</span>
+        <h1>Word &rarr; Moodle XML</h1>
+        <p class="subtitle">
+            Upload a Word document where each table is one quiz question (with text and
+            embedded images). Get back a Moodle-ready XML file instantly.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('convert_route') }}" method="post" enctype="multipart/form-data" id="form">
+            <label class="dropzone" id="dropzone">
+                <div class="icon">&#128196;</div>
+                <div class="main-text">Click to choose a .docx file</div>
+                <div class="sub-text">or drag &amp; drop it here &middot; max 25 MB</div>
+                <input type="file" name="file" id="file" accept=".docx" required />
+            </label>
+            <div class="filename" id="filename"></div>
+            <button type="submit" id="submit">Convert to XML</button>
+        </form>
+
+        <div class="help">
+            <strong>Expected format:</strong> each question is its own table with at
+            least 7 rows &mdash; Type, Question text, Choice A&ndash;D, and the correct
+            answer (A/B/C/D or 1&ndash;4) in column 2.
+        </div>
+    </div>
+
+    <script>
+        const dropzone = document.getElementById("dropzone");
+        const fileInput = document.getElementById("file");
+        const filenameEl = document.getElementById("filename");
+        const form = document.getElementById("form");
+        const submitBtn = document.getElementById("submit");
+
+        function showName() {
+            if (fileInput.files.length > 0) {
+                filenameEl.textContent = "Selected: " + fileInput.files[0].name;
+                filenameEl.style.display = "block";
+            }
+        }
+
+        fileInput.addEventListener("change", showName);
+
+        ["dragenter", "dragover"].forEach((evt) =>
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropzone.classList.add("dragover");
+            })
+        );
+
+        ["dragleave", "drop"].forEach((evt) =>
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropzone.classList.remove("dragover");
+            })
+        );
+
+        dropzone.addEventListener("drop", (e) => {
+            if (e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                showName();
+            }
+        });
+
+        form.addEventListener("submit", () => {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Converting...";
+            // Re-enable shortly after, since the download keeps the page open.
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Convert to XML";
+            }, 4000);
+        });
+    </script>
+</body>
+</html>
