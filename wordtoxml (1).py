@@ -80,6 +80,12 @@ def parse_docx(file_path):
         
     return questions
 
+def format_html_text(text):
+    """Converts plain cell text into HTML, preserving line breaks as <br />."""
+    normalised = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = normalised.split("\n")
+    return "<br />".join(line.strip() for line in lines)
+
 def write_moodle_xml(questions, output_path):
     """Generates a Moodle-compliant XML file from the extracted question data."""
     with open(output_path, "w", encoding="utf-8") as f:
@@ -94,7 +100,7 @@ def write_moodle_xml(questions, output_path):
             f.write('    <questiontext format="html">\n')
             f.write('      <text><![CDATA[')
             if q["text"]:
-                f.write(f'<p>{q["text"]}</p>')
+                f.write(f'<p>{format_html_text(q["text"])}</p>')
             for img in q["q_images"]:
                 f.write(f'<p><img src="@@PLUGINFILE@@/{img["filename"]}" alt="question image" /></p>')
             f.write(']]></text>\n')
@@ -116,7 +122,7 @@ def write_moodle_xml(questions, output_path):
                 f.write(f'    <answer fraction="{fraction}" format="html">\n')
                 f.write('      <text><![CDATA[')
                 if choice["text"]:
-                    f.write(f'<p>{choice["text"]}</p>')
+                    f.write(f'<p>{format_html_text(choice["text"])}</p>')
                 
                 for img in choice["images"]:
                     f.write(f'<p><img src="@@PLUGINFILE@@/{img["filename"]}" alt="choice image" /></p>')

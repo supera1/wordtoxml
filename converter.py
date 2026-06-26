@@ -107,6 +107,19 @@ def parse_docx(file_source):
     return questions, warnings
 
 
+def format_html_text(text):
+    """Convert plain cell text into HTML, preserving line breaks.
+
+    python-docx joins paragraphs (and soft line breaks) with ``\n``. Inside the
+    HTML question/answer body those newlines would collapse into a single space,
+    so we turn them into explicit ``<br />`` tags to mirror the Word layout.
+    """
+    # Normalise Windows / Mac newlines, then turn each break into <br />
+    normalised = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = normalised.split("\n")
+    return "<br />".join(line.strip() for line in lines)
+
+
 def build_moodle_xml(questions):
     """Generate a Moodle-compliant XML string from the extracted question data."""
     out = io.StringIO()
@@ -122,7 +135,7 @@ def build_moodle_xml(questions):
         out.write('    <questiontext format="html">\n')
         out.write("      <text><![CDATA[")
         if q["text"]:
-            out.write(f'<p>{q["text"]}</p>')
+            out.write(f'<p>{format_html_text(q["text"])}</p>')
         for img in q["q_images"]:
             out.write(
                 f'<p><img src="@@PLUGINFILE@@/{img["filename"]}" alt="question image" /></p>'
@@ -148,7 +161,7 @@ def build_moodle_xml(questions):
             out.write(f'    <answer fraction="{fraction}" format="html">\n')
             out.write("      <text><![CDATA[")
             if choice["text"]:
-                out.write(f'<p>{choice["text"]}</p>')
+                out.write(f'<p>{format_html_text(choice["text"])}</p>')
             for img in choice["images"]:
                 out.write(
                     f'<p><img src="@@PLUGINFILE@@/{img["filename"]}" alt="choice image" /></p>'
