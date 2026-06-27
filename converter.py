@@ -64,28 +64,40 @@ def parse_docx(file_source):
     questions = []
     warnings = []
 
-    # Each table in the document represents exactly ONE question block
+    # Each table in the document represents exactly ONE question block.
+    # Layout: row 0 = Type, row 1 = Question Text, the middle rows are the
+    # choices (A, B, C, D, E, ...), and the LAST row is the Correct Answer.
     for t_idx, table in enumerate(doc.tables, start=1):
-        if len(table.rows) < 7:
+        if len(table.rows) < 4:
             warnings.append(
-                f"Skipped table #{t_idx}: it has fewer than 7 rows."
+                f"Skipped table #{t_idx}: it needs at least 4 rows "
+                "(Type, Question Text, one choice, Correct Answer)."
             )
             continue
+
+        last_row = len(table.rows) - 1
 
         # Column 0 = Label, Column 1 = the actual content
         q_type, _ = extract_cell_data(table.rows[0].cells[1], t_idx, 0)
         q_text, text_images = extract_cell_data(table.rows[1].cells[1], t_idx, 1)
 
-        # Collect choices from Rows 2 to 5 (Choice A, B, C, D)
+        # Choices are every row between the question text and the final
+        # "Correct Answer" row, so any number of options is supported.
         choices = []
-        for r_idx in range(2, 6):
+        for r_idx in range(2, last_row):
             c_text, c_images = extract_cell_data(table.rows[r_idx].cells[1], t_idx, r_idx)
+            # Ignore fully empty choice rows.
+            if not c_text and not c_images:
+                continue
             choices.append({"text": c_text, "images": c_images})
 
-        # Correct answer is in Row 6
-        correct_raw, _ = extract_cell_data(table.rows[6].cells[1], t_idx, 6)
+        # Correct answer is always the last row.
+        correct_raw, _ = extract_cell_data(table.rows[last_row].cells[1], t_idx, last_row)
 
-        correct_map = {"A": 0, "B": 1, "C": 2, "D": 3, "1": 0, "2": 1, "3": 2, "4": 3}
+        correct_map = {
+            "A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "F": 5,
+            "1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "6": 5,
+        }
         correct_idx = correct_map.get(correct_raw.upper().strip(), 0)
 
         questions.append(

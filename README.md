@@ -6,15 +6,16 @@ files are processed entirely in memory and are never stored on the server.
 
 Each **table** in the Word document represents **one quiz question**:
 
-| Row | Column 1 (label) | Column 2 (content)        |
-| --- | ---------------- | ------------------------- |
-| 0   | Type             | e.g. `multichoice`        |
-| 1   | Question text    | text and/or image         |
-| 2   | Choice A         | text and/or image         |
-| 3   | Choice B         | text and/or image         |
-| 4   | Choice C         | text and/or image         |
-| 5   | Choice D         | text and/or image         |
-| 6   | Correct answer   | `A`/`B`/`C`/`D` or `1`–`4` |
+| Row  | Column 1 (label) | Column 2 (content)        |
+| ---- | ---------------- | ------------------------- |
+| 0    | Type             | e.g. `multichoice`        |
+| 1    | Question text    | text and/or image         |
+| 2…N  | Choice A, B, C, D, E… | text and/or image    |
+| last | Correct answer   | `A`–`F` or `1`–`6`        |
+
+The number of choices is flexible — add as many `Choice` rows as you need
+(A, B, C, D, E, …). The **last** row is always the correct answer. Empty
+choice rows are ignored.
 
 Embedded images are converted to Base64 and inlined into the XML using
 Moodle's `@@PLUGINFILE@@` mechanism.
